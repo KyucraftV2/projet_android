@@ -1,19 +1,21 @@
-# KanaQuiz — TP 1 et TP 2
+# KanaQuiz — TP 1, TP 2 et TP 3
 
 Application Android d'apprentissage des caractères japonais : **hiragana**,
 **katakana** et **kanji**. On parcourt les caractères un par un, on les écoute,
 puis on se teste avec des **quiz** dont les résultats alimentent un **grade**
-qui mesure la progression de l'apprenant.
+qui mesure la progression de l'apprenant, ou à deux en **battle** autour du
+même téléphone.
 
 - **Auteurs** : kreiner, ablamart, vrouet (ENSSAT)
 - **`applicationId`** : `fr.enssat.kanaquiz.kreiner_ablamart_vrouet`
-- **Sujets** : [`TP1.md`](TP1.md) (apprentissage) et [`TP2.md`](TP2.md) (quiz et statistiques)
+- **Sujets** : [`TP1.md`](TP1.md) (apprentissage), [`TP2.md`](TP2.md) (quiz et
+  statistiques) et [`TP3.md`](TP3.md) (mode battle)
 
 ## Lancer le projet
 
 ```bash
 ./gradlew :app:installDebug             # compile et installe sur l'appareil connecté
-./gradlew :app:testDebugUnitTest        # 129 tests unitaires, sans émulateur
+./gradlew :app:testDebugUnitTest        # 150 tests unitaires, sans émulateur
 ./gradlew :app:connectedDebugAndroidTest # 10 tests instrumentés, émulateur requis
 ```
 
@@ -26,10 +28,12 @@ de vocalisation des quiz est désactivée avec la raison affichée.
 
 | Écran | Contenu |
 |---|---|
-| **Accueil** | le grade de l'utilisateur et son avancement vers le suivant, cliquable ; accès au quiz et à l'apprentissage ; crédits |
+| **Accueil** | le grade de l'utilisateur et son avancement vers le suivant, cliquable ; accès au quiz, à la battle et à l'apprentissage ; crédits |
 | **Apprendre les caractères** | onglets Hiragana / Katakana / Kanji, le caractère en grand, ses informations, la vocalisation |
 | **Lancer un quiz** | choix du jeu de caractères, du sens de la question, de la difficulté, de l'aide et de la vocalisation |
 | **Quiz** | la bande des résultats, la question, quatre réponses, puis le bilan corrigé |
+| **Lancer une battle** | les mêmes réglages qu'un quiz, sans la vocalisation |
+| **Battle** | l'écran coupé en deux, un quiz orienté vers chaque joueur, puis l'issue du duel |
 | **Ma progression** | le grade, la courbe de son évolution et les compteurs d'assiduité |
 
 ### Apprentissage (TP 1)
@@ -74,6 +78,33 @@ celle du kanji interrogé, ou qui se lit lui aussi `はん` quand c'est la lectu
 demandée. Les distracteurs sont par ailleurs tirés dans le même vivier que le
 sujet, donc du même syllabaire ou du même niveau de kanji : un quiz de grade 5
 dont les mauvaises réponses viendraient du grade 1 serait trop facile.
+
+### Battle (TP 3)
+
+La battle pose **le même quiz à deux joueurs**, assis de part et d'autre du
+téléphone posé à plat. Le gagnant est celui qui donne le plus de bonnes
+réponses ; à nombre égal, c'est une égalité. Les réglages sont ceux d'un quiz
+(jeu de caractères, sens de la question, difficulté, aide) et le tirage est
+unique : les deux joueurs reçoivent exactement les mêmes dix questions.
+
+L'écran est coupé en deux moitiés identiques. Celle du haut est pivotée de
+180° avec `Modifier.rotate(180f)`, comme le suggère le sujet : son texte se lit
+depuis l'autre côté du téléphone. La rotation passe par le calque graphique,
+donc les zones d'appui sont retournées avec l'image et le joueur du haut touche
+ce qu'il voit. La mise en page n'est écrite qu'une fois : bande de résultats,
+carte de question et boutons de réponse sont ceux du quiz solo.
+
+- **Chaque joueur avance à son rythme.** Celui qui finit le premier voit son
+  score et attend l'autre ; le vainqueur n'est désigné qu'une fois les deux
+  séries terminées, un joueur en tête à mi-parcours pouvant être rattrapé.
+- **Chacun voit l'issue dans son sens** — Victoire, Défaite ou Égalité, avec
+  le score de l'adversaire — et dispose de ses boutons **Revanche** (un quiz
+  neuf, mêmes réglages) et **Terminer**.
+- **Rien n'est enregistré**, comme le demande le sujet : la battle n'alimente
+  ni la base de résultats ni le grade, qui mesure un apprenant seul.
+- **Pas de barre d'application** : elle ne serait lisible que d'un côté. Un
+  séparateur central porte le bouton pour quitter, et le geste retour système
+  fonctionne comme ailleurs.
 
 ## Le grade de l'apprenant
 
@@ -152,6 +183,7 @@ quiz/                                      domaine pur, testable en JVM
   QuizQuestionType, QuizSettings           ce qu'on demande et comment
   Quiz, QuizGenerator                      tirage des questions
   QuizSession                              progression dans un quiz
+  BattleSession                            deux QuizSession sur le même quiz
   QuizResult                               résultat enregistrable
   UserGrade, UserGradeCalculator           grade et courbe
 tts/
@@ -163,6 +195,7 @@ ui/
   CharacterScreen / ViewModel              apprentissage (TP 1)
   QuizSetupScreen / ViewModel              réglages d'un quiz
   QuizScreen / QuizViewModel               déroulement d'un quiz
+  BattleScreen / BattleViewModel           deux joueurs, un téléphone (TP 3)
   ProgressScreen / ViewModel               grade et graphique
   AboutDialog                              crédits
 ```
@@ -185,6 +218,15 @@ Quelques partis pris :
   champs simples que Navigation Compose sérialise sans type sur mesure. Ils
   survivent ainsi à la mort du processus, ce qu'un état partagé entre écrans ne
   permettrait pas.
+- **Une battle réutilise le quiz au lieu de le dupliquer.** `BattleSession` est
+  faite de deux `QuizSession`, une par joueur : correction, double appui ignoré
+  et fin de série sont celles du quiz solo, et l'adversaire n'est jamais
+  touché quand un joueur répond. Les réglages passent par le même écran de
+  configuration, dont le titre, le bouton et l'option de vocalisation
+  s'adaptent.
+- **`BattleViewModel` n'a pas de source de résultats** : le sujet exclut la base
+  de données, et l'absence de dépendance rend l'impossibilité d'enregistrer une
+  battle vérifiable à la lecture du constructeur.
 - **Un seul `AppContainer`** porte la source de données et la base : sans lui,
   chaque entrée dans un écran recréerait son dépôt et re-parserait le
   mégaoctet de `kanji_jouyou.json`.
@@ -213,7 +255,7 @@ Quelques partis pris :
 
 ## Tests
 
-### 129 tests unitaires — `./gradlew :app:testDebugUnitTest`
+### 150 tests unitaires — `./gradlew :app:testDebugUnitTest`
 
 | Classe | Couvre |
 |---|---|
@@ -226,6 +268,8 @@ Quelques partis pris :
 | `CharacterViewModelTest` | navigation bornée, changement de mode, position mémorisée, erreur de chargement |
 | `QuizSetupViewModelTest` | grades disponibles, taille des viviers, cohérence des choix |
 | `QuizViewModelTest` | déroulement d'un quiz, enregistrement unique du résultat, quiz abandonné, échec d'écriture |
+| `BattleSessionTest` | mêmes questions pour les deux joueurs, joueurs indépendants, vainqueur et égalité, issue inconnue avant la fin des deux séries, réponses invalides ignorées |
+| `BattleViewModelTest` | tirage, avancement indépendant, vainqueur, égalité, revanche, réponse avant le tirage, échec de chargement |
 | `ProgressViewModelTest` | grade et courbe depuis l'historique, record conservé après une rechute, mise à jour sans rafraîchissement |
 
 `app/build.gradle.kts` ajoute `src/main/res/raw` au classpath des tests : les
@@ -265,6 +309,16 @@ méthodes.
   à 9, mais `kanji_jouyou.json` ne contient ni grade 7 ni grade 9. La liste est
   donc construite à partir du jeu de données, pour ne jamais proposer un
   niveau vide.
+
+- **En battle, les joueurs ne sont pas synchronisés.** Le sujet ne précise pas
+  si la question suivante attend les deux joueurs. Nous laissons chacun avancer
+  à son rythme, ce qui réutilise `QuizSession` telle quelle ; la contrepartie est
+  que le plus rapide attend à la fin plutôt qu'à chaque question.
+- **La vocalisation est coupée en battle**, la voix d'un joueur couvrirait celle
+  de l'autre.
+- **Le mode battle en remote n'est pas réalisé.** Il suppose un compte sur le
+  serveur WebSocket fourni et un format de messages arrêté avec les autres
+  groupes ; seule la battle locale du sujet est livrée.
 
 ## Corrections apportées aux jeux de données
 
