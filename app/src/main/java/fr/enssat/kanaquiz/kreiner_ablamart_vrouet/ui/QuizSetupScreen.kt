@@ -48,6 +48,10 @@ import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui.theme.KanaQuizTheme
  * Comme les autres écrans, le composable ne reçoit que des données et des
  * lambdas, pour rester affichable dans les aperçus.
  *
+ * L'écran sert aussi à préparer une battle : [title], [startLabel] et
+ * [showSpeechOption] adaptent le texte et masquent la vocalisation, qui n'a pas
+ * de sens quand deux joueurs partagent le téléphone.
+ *
  * @param speechStatus état du moteur de synthèse vocale : inutile de proposer
  *   la vocalisation si l'appareil ne sait pas prononcer le japonais.
  */
@@ -64,12 +68,15 @@ fun QuizSetupScreen(
     onStart: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String = "Lancer un quiz",
+    startLabel: String = "Commencer le quiz",
+    showSpeechOption: Boolean = true,
 ) {
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Lancer un quiz") },
+                title = { Text(title) },
                 navigationIcon = { BackButton(onBack) },
             )
         },
@@ -84,7 +91,7 @@ fun QuizSetupScreen(
                         enabled = state.canStart,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Commencer le quiz")
+                        Text(startLabel)
                     }
                     Text(
                         text = quizSummary(state),
@@ -175,13 +182,15 @@ fun QuizSetupScreen(
                             checked = state.settings.hintsEnabled,
                             onCheckedChange = onHintsEnabledChange,
                         )
-                        SwitchRow(
-                            label = "Prononcer la question",
-                            description = speechDescription(speechStatus),
-                            checked = state.settings.speechEnabled,
-                            enabled = speechStatus !is SpeechStatus.Unavailable,
-                            onCheckedChange = onSpeechEnabledChange,
-                        )
+                        if (showSpeechOption) {
+                            SwitchRow(
+                                label = "Prononcer la question",
+                                description = speechDescription(speechStatus),
+                                checked = state.settings.speechEnabled,
+                                enabled = speechStatus !is SpeechStatus.Unavailable,
+                                onCheckedChange = onSpeechEnabledChange,
+                            )
+                        }
                     }
                 }
             }

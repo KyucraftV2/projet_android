@@ -44,6 +44,7 @@ fun KanaQuizApp(modifier: Modifier = Modifier) {
                 grade = state.grade,
                 onLearn = { navController.navigate(Destination.Learn) },
                 onStartQuiz = { navController.navigate(Destination.QuizSetup) },
+                onStartBattle = { navController.navigate(Destination.BattleSetup) },
                 onOpenProgress = { navController.navigate(Destination.Progress) },
             )
         }
@@ -112,6 +113,50 @@ fun KanaQuizApp(modifier: Modifier = Modifier) {
                 speechStatus = speechStatus,
                 onAnswer = viewModel::answer,
                 onSpeak = speaker::speak,
+                onRestart = viewModel::restart,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<Destination.BattleSetup> {
+            // Même écran et même ViewModel que pour un quiz : seuls le titre,
+            // l'absence de vocalisation et la destination changent.
+            val container = LocalContext.current.appContainer
+            val viewModel: QuizSetupViewModel = viewModel(
+                factory = QuizSetupViewModel.factory(container.japaneseData),
+            )
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+            QuizSetupScreen(
+                state = state,
+                speechStatus = speechStatus,
+                onCharacterSetSelected = viewModel::selectCharacterSet,
+                onQuestionTypeSelected = viewModel::selectQuestionType,
+                onGradeSelected = viewModel::selectGrade,
+                onHintsEnabledChange = viewModel::setHintsEnabled,
+                onSpeechEnabledChange = viewModel::setSpeechEnabled,
+                onStart = { navController.navigate(Destination.Battle.of(state.settings)) },
+                onBack = { navController.popBackStack() },
+                title = "Lancer une battle",
+                startLabel = "Commencer la battle",
+                showSpeechOption = false,
+            )
+        }
+
+        composable<Destination.Battle> { entry ->
+            val settings = entry.toRoute<Destination.Battle>().toSettings()
+            val container = LocalContext.current.appContainer
+            val viewModel: BattleViewModel = viewModel(
+                factory = BattleViewModel.factory(
+                    settings = settings,
+                    dataSource = container.japaneseData,
+                ),
+            )
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+            BattleScreen(
+                state = state,
+                onAnswer = viewModel::answer,
                 onRestart = viewModel::restart,
                 onBack = { navController.popBackStack() },
             )

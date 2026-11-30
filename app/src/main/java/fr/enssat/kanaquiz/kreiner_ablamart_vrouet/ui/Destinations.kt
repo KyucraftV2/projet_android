@@ -68,6 +68,47 @@ sealed interface Destination {
         }
     }
 
+    /** Le choix des paramètres avant de lancer une battle à deux joueurs. */
+    @Serializable
+    data object BattleSetup : Destination
+
+    /**
+     * Une battle en cours, dont les réglages voyagent dans la route comme ceux
+     * d'un [Quiz].
+     *
+     * La vocalisation n'en fait pas partie : avec deux joueurs qui avancent à
+     * leur rythme, deux voix se chevaucheraient. [toSettings] la désactive, ce
+     * qui suffit pour que le générateur ne produise aucun texte à prononcer.
+     */
+    @Serializable
+    data class Battle(
+        val characterSet: CharacterSet,
+        val questionType: QuizQuestionType,
+        val grade: Int,
+        val hintsEnabled: Boolean,
+    ) : Destination {
+
+        /** Les réglages reconstruits depuis la route, sans vocalisation. */
+        fun toSettings(): QuizSettings = QuizSettings(
+            characterSet = characterSet,
+            questionType = questionType,
+            grade = grade,
+            hintsEnabled = hintsEnabled,
+            speechEnabled = false,
+        )
+
+        companion object {
+
+            /** La route menant à la battle décrite par [settings]. */
+            fun of(settings: QuizSettings) = Battle(
+                characterSet = settings.characterSet,
+                questionType = settings.questionType,
+                grade = settings.effectiveGrade,
+                hintsEnabled = settings.hintsEnabled,
+            )
+        }
+    }
+
     /** La progression du grade de l'utilisateur. */
     @Serializable
     data object Progress : Destination

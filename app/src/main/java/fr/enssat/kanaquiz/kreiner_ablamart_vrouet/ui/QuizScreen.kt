@@ -150,7 +150,7 @@ fun QuizScreen(
  * donc un résumé lisible par les lecteurs d'écran.
  */
 @Composable
-private fun ResultsStrip(session: QuizSession) {
+internal fun ResultsStrip(session: QuizSession) {
     val results = session.results
     val description = "${results.count { it == AnswerState.CORRECT }} correctes, " +
         "${results.count { it == AnswerState.INCORRECT }} incorrectes, " +
@@ -181,7 +181,7 @@ private fun ResultsStrip(session: QuizSession) {
 
 /** L'énoncé, son aide éventuelle et le bouton d'écoute. */
 @Composable
-private fun QuestionCard(
+internal fun QuestionCard(
     question: QuizQuestion,
     canSpeak: Boolean,
     onSpeak: (String) -> Unit,
@@ -230,7 +230,7 @@ private fun QuestionCard(
 
 /** Les quatre réponses proposées. */
 @Composable
-private fun AnswerButtons(question: QuizQuestion, onAnswer: (Int) -> Unit) {
+internal fun AnswerButtons(question: QuizQuestion, onAnswer: (Int) -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp, top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
