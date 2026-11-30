@@ -3,8 +3,8 @@
 Application Android d'apprentissage des caractères japonais : **hiragana**,
 **katakana** et **kanji**. On parcourt les caractères un par un, on les écoute,
 puis on se teste avec des **quiz** dont les résultats alimentent un **grade**
-qui mesure la progression de l'apprenant, ou à deux en **battle** autour du
-même téléphone.
+qui mesure la progression de l'apprenant, ou à deux en **battle** : autour du
+même téléphone, ou en ligne contre un joueur sur un autre appareil.
 
 - **Auteurs** : kreiner, ablamart, vrouet (ENSSAT)
 - **`applicationId`** : `fr.enssat.kanaquiz.kreiner_ablamart_vrouet`
@@ -15,9 +15,20 @@ même téléphone.
 
 ```bash
 ./gradlew :app:installDebug             # compile et installe sur l'appareil connecté
-./gradlew :app:testDebugUnitTest        # 150 tests unitaires, sans émulateur
+./gradlew :app:testDebugUnitTest        # 318 tests unitaires (4 réseau ignorés), sans émulateur
 ./gradlew :app:connectedDebugAndroidTest # 10 tests instrumentés, émulateur requis
 ```
+
+Pour la **battle en ligne**, les identifiants du serveur de l'enseignant vont
+dans `local.properties`, que git ignore (voir [Battle en ligne](#battle-en-ligne-tp-3)) :
+
+```properties
+battle.clientId=<votre clientID>
+battle.clientSecret=<votre clientSecret>
+```
+
+Sans eux, l'application compile et fonctionne ; seul le lobby de la battle en
+ligne affiche ce qu'il manque.
 
 Pour la vocalisation, les **données vocales japonaises** doivent être
 installées sur l'appareil (Paramètres › Synthèse vocale). Si elles manquent,
@@ -28,12 +39,14 @@ de vocalisation des quiz est désactivée avec la raison affichée.
 
 | Écran | Contenu |
 |---|---|
-| **Accueil** | le grade de l'utilisateur et son avancement vers le suivant, cliquable ; accès au quiz, à la battle et à l'apprentissage ; crédits |
+| **Accueil** | le grade de l'utilisateur et son avancement vers le suivant, cliquable ; accès au quiz, aux deux battles et à l'apprentissage ; crédits |
 | **Apprendre les caractères** | onglets Hiragana / Katakana / Kanji, le caractère en grand, ses informations, la vocalisation |
 | **Lancer un quiz** | choix du jeu de caractères, du sens de la question, de la difficulté, de l'aide et de la vocalisation |
 | **Quiz** | la bande des résultats, la question, quatre réponses, puis le bilan corrigé |
 | **Lancer une battle** | les mêmes réglages qu'un quiz, sans la vocalisation |
 | **Battle** | l'écran coupé en deux, un quiz orienté vers chaque joueur, puis l'issue du duel |
+| **Battle en ligne** | pseudo, rooms ouvertes à rejoindre, création d'une room (sens des questions, difficulté) |
+| **Partie en ligne** | attente de l'adversaire, « prêt », lancement, questions avec les deux scores, puis l'issue |
 | **Ma progression** | le grade, la courbe de son évolution et les compteurs d'assiduité |
 
 ### Apprentissage (TP 1)
@@ -105,6 +118,56 @@ carte de question et boutons de réponse sont ceux du quiz solo.
 - **Pas de barre d'application** : elle ne serait lisible que d'un côté. Un
   séparateur central porte le bouton pour quitter, et le geste retour système
   fonctionne comme ailleurs.
+
+### Battle en ligne (TP 3)
+
+Deux joueurs sur deux téléphones jouent la même série de questions, **sur les
+kanji** : *kanji → signification* ou *signification → kanji*, au choix du
+créateur de la room, avec la difficulté (grade) de son choix. Le protocole ne
+connaît que ces deux sortes de questions, d'où la limite aux kanji.
+
+**Le serveur** est celui de l'enseignant. Son client web (`/index.js`) en donne
+le fonctionnement, qui n'est pas du WebSocket brut mais du **Socket.IO** :
+
+1. `POST /auth/login` avec `{username, password}` — le `clientID` et le
+   `clientSecret` — rend un jeton ;
+2. la socket s'ouvre avec ce jeton ;
+3. `getRooms` liste les rooms qui peuvent encore accueillir un joueur,
+   `signin {user, room}` en rejoint ou en crée une, `sendMessage` envoie un
+   texte et `message {user, text}` en reçoit.
+
+Les messages du jeu sont du JSON passé comme texte dans `sendMessage`. Le
+protocole est celui de [`regleProtocole.md`](regleProtocole.md) : une enveloppe
+`{version, kind, payload, timestamp, user}` et neuf types de messages (`join`,
+`joinACK`, `ready`, `start_game`, `send_question`, `submit_answer`,
+`end_question`, `end_game`, `leave`).
+
+**Le déroulement** : le *host* crée la room, le *client* la rejoint et envoie
+`join`, le host répond `joinACK`, le client dit `ready`, le host lance la
+partie. Le host coordonne tout : il garde les bonnes réponses (jamais envoyées
+avec la question), clôt une question quand **les deux** ont répondu, compte un
+point par bonne réponse sans bonus de rapidité, puis envoie la suivante ou
+`end_game` avec le gagnant. Le client affiche et répond ; il reprend à la lettre
+les scores du host et ne calcule rien, ce qui évite que deux applications ne
+soient pas d'accord sur un résultat.
+
+- **Seule la première réponse de chaque joueur compte**, même fausse ; une
+  réponse à une autre question est ignorée.
+- **Une réponse est envoyée sous la forme de son texte**, pas de sa position :
+  deux applications n'ont pas à s'accorder sur l'ordre des choix.
+- **Chaque joueur a un identifiant** : son pseudo suivi d'un suffixe aléatoire
+  (`Killian-4f2a`). Les machines d'état ignorent les messages portant leur
+  propre identifiant, le serveur pouvant les renvoyer à l'émetteur : sans
+  suffixe, deux joueurs au même pseudo se seraient ignorés et la partie serait
+  restée bloquée sans explication.
+- **Rien n'est enregistré**, comme pour la battle locale.
+- **Un message qui n'est pas du protocole est ignoré** (autre version, type
+  inconnu, JSON invalide), sans casser la partie. Les champs inconnus d'un
+  message valide sont tolérés : un autre groupe peut en ajouter sans nous
+  casser.
+
+Le lobby refuse de créer une room dont le nom est déjà pris (la liste est
+relue juste avant) : on rejoindrait sinon sans le savoir la room d'un autre.
 
 ## Le grade de l'apprenant
 
@@ -184,6 +247,13 @@ quiz/                                      domaine pur, testable en JVM
   Quiz, QuizGenerator                      tirage des questions
   QuizSession                              progression dans un quiz
   BattleSession                            deux QuizSession sur le même quiz
+remote/                                    battle en ligne, domaine pur sauf le transport
+  BattleMessage, ProtocolCodec             les 9 messages et leur format JSON
+  HostBattle, ClientBattle                 machines d'état : messages reçus → messages à envoyer
+  RemoteBattle                             phases, vue commune, Transition
+  RemoteQuiz, PlayerId                     questions du quiz → protocole, identifiants
+  BattleTransport                          interface du serveur
+  SocketIoBattleTransport                  son implémentation Socket.IO
   QuizResult                               résultat enregistrable
   UserGrade, UserGradeCalculator           grade et courbe
 tts/
@@ -196,6 +266,8 @@ ui/
   QuizSetupScreen / ViewModel              réglages d'un quiz
   QuizScreen / QuizViewModel               déroulement d'un quiz
   BattleScreen / BattleViewModel           deux joueurs, un téléphone (TP 3)
+  RemoteLobbyScreen / ViewModel            rooms ouvertes, création (TP 3)
+  RemoteBattleScreen / ViewModel           partie en ligne (TP 3)
   ProgressScreen / ViewModel               grade et graphique
   AboutDialog                              crédits
 ```
@@ -227,6 +299,26 @@ Quelques partis pris :
 - **`BattleViewModel` n'a pas de source de résultats** : le sujet exclut la base
   de données, et l'absence de dépendance rend l'impossibilité d'enregistrer une
   battle vérifiable à la lecture du constructeur.
+- **Les machines d'état de la battle en ligne ne touchent jamais au réseau.**
+  `HostBattle` et `ClientBattle` sont immuables : chaque événement rend une
+  `Transition`, c'est-à-dire un nouvel état et les messages à envoyer, dans
+  l'ordre. Une partie entière se joue donc en mémoire dans un test, en faisant
+  passer chaque message par le vrai codec JSON ; le ViewModel n'est qu'un
+  branchement entre le transport et la machine.
+- **Tout le format du protocole tient dans `ProtocolCodec`.** Si les groupes
+  changent un nom de champ ou le format de la date, c'est le seul fichier à
+  modifier.
+- **Les envois passent par une file à un seul consommateur** : `end_question`
+  doit partir avant la question suivante, ce que des envois lancés en parallèle
+  ne garantiraient pas.
+- **Le transport est une interface** : les ViewModels se testent sur un faux
+  serveur en mémoire, le vrai demandant le réseau et un compte. La
+  reconnexion automatique de Socket.IO est coupée : un client reconnecté a perdu
+  sa room côté serveur, et une partie reprise à moitié serait pire qu'une partie
+  signalée comme interrompue.
+- **Les identifiants du serveur sont des secrets** : ils viennent de
+  `local.properties` (ignoré par git) et sont injectés en `BuildConfig` à la
+  compilation, jamais écrits dans le dépôt.
 - **Un seul `AppContainer`** porte la source de données et la base : sans lui,
   chaque entrée dans un écran recréerait son dépôt et re-parserait le
   mégaoctet de `kanji_jouyou.json`.
@@ -255,7 +347,7 @@ Quelques partis pris :
 
 ## Tests
 
-### 150 tests unitaires — `./gradlew :app:testDebugUnitTest`
+### 318 tests unitaires — `./gradlew :app:testDebugUnitTest`
 
 | Classe | Couvre |
 |---|---|
@@ -270,7 +362,21 @@ Quelques partis pris :
 | `QuizViewModelTest` | déroulement d'un quiz, enregistrement unique du résultat, quiz abandonné, échec d'écriture |
 | `BattleSessionTest` | mêmes questions pour les deux joueurs, joueurs indépendants, vainqueur et égalité, issue inconnue avant la fin des deux séries, réponses invalides ignorées |
 | `BattleViewModelTest` | tirage, avancement indépendant, vainqueur, égalité, revanche, réponse avant le tirage, échec de chargement |
+| `ProtocolCodecTest` | lit les exemples exacts de `regleProtocole.md`, écrit des messages équivalents, tolère les champs inconnus, refuse JSON invalide, enveloppe incomplète, mauvaise version, `kind` inconnu |
+| `HostBattleTest`, `ClientBattleTest` | accueil du client, première réponse seule comptée, clôture à deux réponses, scores, gagnant et égalité, messages d'un tiers ou de soi ignorés, départs |
+| `BattleDuelTest` | un host contre un client à travers le vrai codec : ordre des messages, scores identiques des deux côtés, abandons |
+| `SocketIoBattleTransportTest` | lecture du login, des rooms, des accusés et des messages du serveur ; refus de démarrer sans identifiants |
+| `RemoteQuizTest` | conversion des questions en protocole, refus des kana et des lectures, identifiants de joueur |
+| `RemoteBattleViewModelTest` | host et client complets sur un faux serveur, y compris quand il renvoie chaque message à son émetteur ; départs, coupure, envoi refusé |
+| `RemoteLobbyViewModelTest` | rooms triées, room pleine non proposée, nom de room déjà pris, pseudo, une seule connexion à la fois |
+| `LiveServerTest` | **vrai serveur** : connexion, rooms, message de bout en bout, room pleine non listée (voir ci-dessous) |
 | `ProgressViewModelTest` | grade et courbe depuis l'historique, record conservé après une rechute, mise à jour sans rafraîchissement |
+
+`LiveServerTest` ne se lance que si les identifiants sont dans
+`local.properties` **et** que la variable `KANAQUIZ_LIVE=1` est positionnée, pour
+qu'un `gradle test` ordinaire ne dépende jamais du réseau ni d'un compte :
+`KANAQUIZ_LIVE=1 ./gradlew :app:testDebugUnitTest --tests '*LiveServerTest'`.
+Ses 4 tests sont donc *ignorés* par défaut.
 
 `app/build.gradle.kts` ajoute `src/main/res/raw` au classpath des tests : les
 tests valident exactement les fichiers embarqués dans l'APK, sans dupliquer le
@@ -316,9 +422,20 @@ méthodes.
   que le plus rapide attend à la fin plutôt qu'à chaque question.
 - **La vocalisation est coupée en battle**, la voix d'un joueur couvrirait celle
   de l'autre.
-- **Le mode battle en remote n'est pas réalisé.** Il suppose un compte sur le
-  serveur WebSocket fourni et un format de messages arrêté avec les autres
-  groupes ; seule la battle locale du sujet est livrée.
+- **En ligne, les mots sont ceux de l'application, donc en anglais.** L'exemple
+  du protocole est en français, mais la langue commune est un point ouvert du
+  document ; nous gardons les significations du jeu de données plutôt que de
+  traduire 2 136 kanji. Deux applications qui n'écrivent pas les réponses dans
+  la même langue ne pourraient pas jouer ensemble.
+- **La battle en ligne ne porte que les kanji**, dans les deux sens que le
+  protocole connaît ; les kana et les lectures n'y ont pas de place.
+- **Une réponse hors des choix compte comme fausse** plutôt que d'être ignorée :
+  l'ignorer bloquerait la partie pour toujours.
+- **Un client qui part avant le lancement rouvre la room** ; en cours de partie,
+  elle est abandonnée. Le protocole laisse ce comportement à définir.
+- **L'égalité s'annonce par `"winner": "draw"`**, la proposition du document.
+- **Si l'application d'un joueur est tuée en pleine partie**, aucun `leave` n'est
+  envoyé : l'adversaire ne le sait que par la coupure de connexion.
 
 ## Corrections apportées aux jeux de données
 
