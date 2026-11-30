@@ -138,8 +138,14 @@ private fun PlayerHalf(
                 canSpeak = false,
                 onSpeak = {},
                 modifier = Modifier.weight(1f),
+                // Une moitié d'écran : le caractère plein format serait coupé.
+                characterSize = 72.sp,
             )
-            AnswerButtons(question = question, onAnswer = { onAnswer(player, it) })
+            AnswerButtons(
+                question = question,
+                onAnswer = { onAnswer(player, it) },
+                compact = true,
+            )
         }
     }
 }

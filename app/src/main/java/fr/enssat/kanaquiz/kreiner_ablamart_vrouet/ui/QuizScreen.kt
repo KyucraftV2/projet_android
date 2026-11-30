@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.data.model.CharacterSet
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.data.model.Kana
@@ -179,13 +180,20 @@ internal fun ResultsStrip(session: QuizSession) {
     }
 }
 
-/** L'énoncé, son aide éventuelle et le bouton d'écoute. */
+/**
+ * L'énoncé, son aide éventuelle et le bouton d'écoute.
+ *
+ * @param characterSize la taille d'un caractère japonais en énoncé. La battle
+ *   la réduit : chaque joueur n'a que la moitié de l'écran, et un caractère de
+ *   110 sp y serait coupé.
+ */
 @Composable
 internal fun QuestionCard(
     question: QuizQuestion,
     canSpeak: Boolean,
     onSpeak: (String) -> Unit,
     modifier: Modifier = Modifier,
+    characterSize: TextUnit = 110.sp,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -202,10 +210,10 @@ internal fun QuestionCard(
             text = question.prompt,
             // Un caractère japonais se détaille (traits, clés) : il a besoin de
             // place, là où un mot latin reste lisible petit.
-            fontSize = if (question.promptIsCharacter) 110.sp else 40.sp,
+            fontSize = if (question.promptIsCharacter) characterSize else 40.sp,
             fontWeight = if (question.promptIsCharacter) FontWeight.Normal else FontWeight.Medium,
             textAlign = TextAlign.Center,
-            lineHeight = if (question.promptIsCharacter) 120.sp else 48.sp,
+            lineHeight = if (question.promptIsCharacter) characterSize * 1.1f else 48.sp,
         )
         if (question.hint != null) {
             Spacer(Modifier.height(12.dp))
@@ -228,12 +236,24 @@ internal fun QuestionCard(
     }
 }
 
-/** Les quatre réponses proposées. */
+/**
+ * Les quatre réponses proposées.
+ *
+ * @param compact des boutons plus bas et plus serrés, pour la battle où chaque
+ *   joueur dispose de la moitié de l'écran.
+ */
 @Composable
-internal fun AnswerButtons(question: QuizQuestion, onAnswer: (Int) -> Unit) {
+internal fun AnswerButtons(
+    question: QuizQuestion,
+    onAnswer: (Int) -> Unit,
+    compact: Boolean = false,
+) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp, top = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(
+            bottom = if (compact) 8.dp else 24.dp,
+            top = if (compact) 4.dp else 8.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
     ) {
         question.choices.forEachIndexed { index, choice ->
             OutlinedButton(
@@ -244,7 +264,7 @@ internal fun AnswerButtons(question: QuizQuestion, onAnswer: (Int) -> Unit) {
                     text = choice,
                     fontSize = if (question.answerIsCharacter) 32.sp else 18.sp,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 4.dp),
+                    modifier = Modifier.padding(vertical = if (compact) 0.dp else 4.dp),
                 )
             }
         }
