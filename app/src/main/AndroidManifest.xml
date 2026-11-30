@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Battle en remote : connexion au serveur Socket.IO. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".KanaQuizApplication"
         android:allowBackup="true"

@@ -1,9 +1,22 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
+
+// Les identifiants du serveur de battle sont des secrets : ils viennent de
+// local.properties, que git ignore, et jamais du depot. Absents, la
+// compilation reussit quand meme et l'ecran de battle l'explique.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun buildConfigString(value: String?): String =
+    "\"" + (value ?: "").replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
     namespace = "fr.enssat.kanaquiz.kreiner_ablamart_vrouet"
@@ -19,6 +32,19 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField(
+            "String", "BATTLE_SERVER_URL",
+            buildConfigString("https://websockets-481512577946.europe-west9.run.app"),
+        )
+        buildConfigField(
+            "String", "BATTLE_CLIENT_ID",
+            buildConfigString(localProperties.getProperty("battle.clientId")),
+        )
+        buildConfigField(
+            "String", "BATTLE_CLIENT_SECRET",
+            buildConfigString(localProperties.getProperty("battle.clientSecret")),
+        )
     }
 
     buildTypes {
@@ -34,6 +60,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {
@@ -71,6 +98,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.socketio.client)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
