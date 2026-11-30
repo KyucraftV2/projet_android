@@ -1,5 +1,7 @@
 package fr.enssat.kanaquiz.kreiner_ablamart_vrouet.remote
 
+import kotlinx.serialization.Serializable
+
 /**
  * Où en est une battle en remote, vue de l'un ou l'autre joueur.
  *
@@ -97,6 +99,32 @@ interface RemoteBattleView {
 
     /** L'issue, `null` tant que la partie n'est pas terminée. */
     val outcome: RemoteOutcome?
+}
+
+/** Le rôle d'un joueur dans une battle en remote. */
+@Serializable
+enum class BattleRole {
+    /** A créé la room : coordonne la partie. */
+    HOST,
+
+    /** A rejoint la room d'un host. */
+    CLIENT,
+}
+
+/**
+ * Ce que le ViewModel demande à une machine d'état, que ce soit celle du host
+ * ou celle du client : recevoir un message, répondre, quitter.
+ *
+ * Les actions propres à un rôle (le host lance la partie, le client dit qu'il
+ * est prêt) restent sur leur classe.
+ */
+interface RemoteBattleEngine : RemoteBattleView {
+
+    fun receive(received: ReceivedMessage): Transition<out RemoteBattleEngine>
+
+    fun answer(text: String): Transition<out RemoteBattleEngine>
+
+    fun leave(): Transition<out RemoteBattleEngine>
 }
 
 /**

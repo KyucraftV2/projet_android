@@ -31,12 +31,12 @@ data class ClientBattle(
     override val opponentScore: Int = 0,
     override val lastCorrection: Correction? = null,
     override val outcome: RemoteOutcome? = null,
-) : RemoteBattleView {
+) : RemoteBattleEngine {
 
     // ---------- Messages reçus ----------
 
     /** Prend en compte un message du host. */
-    fun receive(received: ReceivedMessage): Transition<ClientBattle> {
+    override fun receive(received: ReceivedMessage): Transition<ClientBattle> {
         if (received.sender == selfId) return stay()
 
         // Avant la confirmation du host, on ne sait pas encore qui il est : on
@@ -140,7 +140,7 @@ data class ClientBattle(
      * texte qui n'est pas l'un des choix proposés. Le client ne sait pas si
      * c'est la bonne : il attend `end_question`.
      */
-    fun answer(text: String): Transition<ClientBattle> {
+    override fun answer(text: String): Transition<ClientBattle> {
         val current = question ?: return stay()
         if (myAnswer != null || text !in current.answers) return stay()
         return Transition(
@@ -150,7 +150,7 @@ data class ClientBattle(
     }
 
     /** Quitte la partie et prévient le host. */
-    fun leave(): Transition<ClientBattle> {
+    override fun leave(): Transition<ClientBattle> {
         if (phase == RemotePhase.FINISHED || phase == RemotePhase.ABANDONED) return stay()
         return Transition(copy(phase = RemotePhase.ABANDONED), listOf(BattleMessage.Leave))
     }

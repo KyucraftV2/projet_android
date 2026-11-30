@@ -40,7 +40,8 @@ import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui.theme.KanaQuizTheme
  *
  * @param grade le grade courant de l'utilisateur, `null` s'il n'a pas encore
  *   terminé de quiz.
- * @param onStartBattle appelé pour lancer une battle à deux joueurs.
+ * @param onStartBattle appelé pour lancer une battle à deux joueurs sur ce téléphone.
+ * @param onStartRemoteBattle appelé pour ouvrir le lobby de la battle en ligne.
  * @param onOpenProgress appelé quand on appuie sur le grade.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +51,7 @@ fun HomeScreen(
     onLearn: () -> Unit,
     onStartQuiz: () -> Unit,
     onStartBattle: () -> Unit,
+    onStartRemoteBattle: () -> Unit,
     onOpenProgress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -107,6 +109,13 @@ fun HomeScreen(
                     "côté du téléphone. Le plus de bonnes réponses gagne ; " +
                     "rien n'est enregistré.",
                 onClick = onStartBattle,
+            )
+
+            ActivityCard(
+                title = "Battle en ligne",
+                description = "Affrontez un joueur sur un autre téléphone : " +
+                    "créez une room ou rejoignez-en une. Questions sur les kanji.",
+                onClick = onStartRemoteBattle,
             )
 
             ActivityCard(
@@ -202,6 +211,7 @@ private fun HomeScreenEmptyPreview() {
             onLearn = {},
             onStartQuiz = {},
             onStartBattle = {},
+            onStartRemoteBattle = {},
             onOpenProgress = {},
         )
     }
@@ -216,6 +226,7 @@ private fun HomeScreenGradedPreview() {
             onLearn = {},
             onStartQuiz = {},
             onStartBattle = {},
+            onStartRemoteBattle = {},
             onOpenProgress = {},
         )
     }

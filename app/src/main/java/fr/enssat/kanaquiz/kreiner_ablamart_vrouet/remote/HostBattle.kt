@@ -45,7 +45,7 @@ data class HostBattle(
     override val opponentScore: Int = 0,
     override val lastCorrection: Correction? = null,
     override val outcome: RemoteOutcome? = null,
-) : RemoteBattleView {
+) : RemoteBattleEngine {
 
     init {
         require(questions.isNotEmpty()) { "Une partie compte au moins une question." }
@@ -62,7 +62,7 @@ data class HostBattle(
     // ---------- Messages reçus ----------
 
     /** Prend en compte un message de l'adversaire. */
-    fun receive(received: ReceivedMessage): Transition<HostBattle> {
+    override fun receive(received: ReceivedMessage): Transition<HostBattle> {
         // Dans une room, le serveur peut renvoyer à l'émetteur ses propres
         // messages : on ne se répond pas à soi-même.
         if (received.sender == selfId) return stay()
@@ -146,7 +146,7 @@ data class HostBattle(
      * Sans effet hors d'une question, pour une seconde réponse, ou pour un
      * texte qui n'est pas l'un des choix.
      */
-    fun answer(text: String): Transition<HostBattle> {
+    override fun answer(text: String): Transition<HostBattle> {
         val current = question ?: return stay()
         if (myAnswer != null || text !in current.answers) return stay()
 
@@ -154,7 +154,7 @@ data class HostBattle(
     }
 
     /** Quitte la partie et prévient l'adversaire. */
-    fun leave(): Transition<HostBattle> {
+    override fun leave(): Transition<HostBattle> {
         if (phase == RemotePhase.FINISHED || phase == RemotePhase.ABANDONED) return stay()
         return Transition(copy(phase = RemotePhase.ABANDONED), listOf(BattleMessage.Leave))
     }

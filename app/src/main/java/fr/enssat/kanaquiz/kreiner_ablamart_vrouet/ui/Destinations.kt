@@ -3,6 +3,7 @@ package fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.data.model.CharacterSet
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.quiz.QuizQuestionType
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.quiz.QuizSettings
+import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.remote.BattleRole
 import kotlinx.serialization.Serializable
 
 /**
@@ -108,6 +109,30 @@ sealed interface Destination {
             )
         }
     }
+
+    /** Le lobby de la battle en remote : rooms ouvertes, création d'une room. */
+    @Serializable
+    data object RemoteLobby : Destination
+
+    /**
+     * Une battle en remote : la room, le rôle et l'identité du joueur voyagent
+     * dans la route, comme les réglages d'un [Quiz].
+     *
+     * @param user l'identifiant du joueur dans la room (pseudo et suffixe).
+     * @param selfGrade le niveau de l'utilisateur, annoncé à l'adversaire.
+     * @param grade le niveau de la partie, que seul le host utilise.
+     * @param questionType le sens des questions, que seul le host utilise ; un
+     *   des deux types de [fr.enssat.kanaquiz.kreiner_ablamart_vrouet.remote.RemoteQuiz].
+     */
+    @Serializable
+    data class RemoteBattle(
+        val role: BattleRole,
+        val room: String,
+        val user: String,
+        val selfGrade: Int,
+        val grade: Int,
+        val questionType: QuizQuestionType,
+    ) : Destination
 
     /** La progression du grade de l'utilisateur. */
     @Serializable

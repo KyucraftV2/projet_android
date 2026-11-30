@@ -8,6 +8,8 @@ import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.data.JapaneseDataSource
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.data.results.KanaQuizDatabase
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.data.results.QuizResultRepository
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.data.results.QuizResultSource
+import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.remote.BattleTransport
+import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.remote.SocketIoBattleTransport
 
 /**
  * Les dépendances partagées par toute l'application.
@@ -40,6 +42,19 @@ class AppContainer(context: Context) {
             KanaQuizDatabase::class.java,
             KanaQuizDatabase.NAME,
         ).build()
+    }
+
+    /**
+     * Le lien avec le serveur de la battle en remote, partagé entre le lobby et
+     * la battle : l'identification auprès du serveur ne se refait pas à chaque
+     * écran. Rien n'est ouvert tant qu'on n'entre pas dans le lobby.
+     */
+    val battleTransport: BattleTransport by lazy {
+        SocketIoBattleTransport(
+            serverUrl = BuildConfig.BATTLE_SERVER_URL,
+            clientId = BuildConfig.BATTLE_CLIENT_ID,
+            clientSecret = BuildConfig.BATTLE_CLIENT_SECRET,
+        )
     }
 
     /** L'historique des quiz joués. */
