@@ -1,31 +1,40 @@
 package fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -113,63 +122,108 @@ fun ProgressScreen(
 @Composable
 private fun EmptyProgress(onStartQuiz: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().testTag(ProgressTestTags.EMPTY),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 32.dp)
+            .testTag(ProgressTestTags.EMPTY),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // 始 : « commencer ».
+        Box(
+            modifier = Modifier
+                .size(112.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "始",
+                fontSize = 56.sp,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
         Text(
             text = "Votre grade apparaîtra ici dès votre premier quiz terminé.",
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
         Text(
             text = "Il est calculé sur vos " +
                 "${UserGradeCalculator.WINDOW_SIZE} derniers quiz : la difficulté " +
                 "choisie compte autant que vos bonnes réponses.",
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Button(onClick = onStartQuiz) { Text("Lancer un quiz") }
+        Button(
+            onClick = onStartQuiz,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) { Text("Lancer un quiz", style = MaterialTheme.typography.titleMedium) }
     }
+}
+
+/** Une carte blanche à fin liseré : le contenant commun des blocs de l'écran. */
+@Composable
+private fun PaperCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        content = content,
+    )
 }
 
 /** Le grade courant, en grand, avec l'avancement vers le suivant. */
 @Composable
 private fun GradeSummary(state: ProgressUiState) {
     val grade = state.grade ?: return
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                Text(
-                    text = grade.level.toString(),
-                    fontSize = 56.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.testTag(ProgressTestTags.GRADE_VALUE),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = grade.level.toString(),
+                        fontSize = 40.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondary,
+                        modifier = Modifier.testTag(ProgressTestTags.GRADE_VALUE),
+                    )
+                }
                 Column {
-                    Text(text = grade.label, style = MaterialTheme.typography.titleMedium)
+                    Text(text = grade.label, style = MaterialTheme.typography.titleLarge)
                     Text(
                         text = "Grade exact : %.2f".format(grade.value),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
             LinearProgressIndicator(
                 progress = { grade.progressToNextLevel },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(10.dp),
+                color = MaterialTheme.colorScheme.secondary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                strokeCap = StrokeCap.Round,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
             )
             Text(
                 text = if (grade.level >= UserGrade.MAX_LEVEL) {
@@ -180,7 +234,7 @@ private fun GradeSummary(state: ProgressUiState) {
                         grade.level + 1,
                     )
                 },
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
@@ -189,7 +243,7 @@ private fun GradeSummary(state: ProgressUiState) {
 /** La courbe, avec son titre et sa légende. */
 @Composable
 private fun ChartCard(state: ProgressUiState) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    PaperCard {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -222,7 +276,9 @@ private fun ChartCard(state: ProgressUiState) {
 private fun GradeChart(points: List<GradePoint>, best: Double, modifier: Modifier) {
     val textMeasurer = rememberTextMeasurer()
     val lineColor = MaterialTheme.colorScheme.primary
-    val areaColor = lineColor.copy(alpha = 0.18f)
+    val areaTop = lineColor.copy(alpha = 0.30f)
+    val areaBottom = lineColor.copy(alpha = 0.02f)
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerLowest
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val recordColor = MaterialTheme.colorScheme.tertiary
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
@@ -276,14 +332,29 @@ private fun GradeChart(points: List<GradePoint>, best: Double, modifier: Modifie
             lineTo(x(points.lastIndex), plotBottom)
             close()
         }
-        drawPath(area, color = areaColor)
+        drawPath(
+            area,
+            brush = Brush.verticalGradient(
+                colors = listOf(areaTop, areaBottom),
+                startY = plotTop,
+                endY = plotBottom,
+            ),
+        )
 
         if (points.size > 1) {
             val line = Path().apply {
                 moveTo(x(0), y(points.first().value))
                 points.forEachIndexed { index, point -> lineTo(x(index), y(point.value)) }
             }
-            drawPath(line, color = lineColor, style = Stroke(width = 3.dp.toPx()))
+            drawPath(
+                line,
+                color = lineColor,
+                style = Stroke(
+                    width = 3.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                ),
+            )
         }
 
         // Le record, à battre.
@@ -299,29 +370,40 @@ private fun GradeChart(points: List<GradePoint>, best: Double, modifier: Modifie
             )
         }
 
-        // Le dernier point, c'est-à-dire le grade affiché sur l'accueil.
-        drawCircle(
-            color = lineColor,
-            radius = 5.dp.toPx(),
-            center = Offset(x(points.lastIndex), y(points.last().value)),
-        )
+        // Un petit point par quiz, sauf quand ils sont trop serrés pour être lus.
+        if (points.size <= 20) {
+            points.forEachIndexed { index, point ->
+                drawCircle(
+                    color = lineColor,
+                    radius = 3.dp.toPx(),
+                    center = Offset(x(index), y(point.value)),
+                )
+            }
+        }
+
+        // Le dernier point, c'est-à-dire le grade affiché sur l'accueil : plus
+        // gros, avec un anneau de la couleur du fond pour le détacher de la courbe.
+        val last = Offset(x(points.lastIndex), y(points.last().value))
+        drawCircle(color = lineColor, radius = 8.dp.toPx(), center = last)
+        drawCircle(color = surfaceColor, radius = 4.dp.toPx(), center = last)
     }
 }
 
 /** Les compteurs d'assiduité, sous la courbe. */
 @Composable
 private fun Statistics(state: ProgressUiState) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    PaperCard {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             StatRow("Quiz terminés", state.totalQuizCount.toString())
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             StatRow(
                 label = "Quiz comptés dans le grade",
                 value = "${state.grade?.resultCount ?: 0} sur " +
                     "${UserGradeCalculator.WINDOW_SIZE}",
             )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             StatRow(
                 label = "Meilleur grade atteint",
                 value = state.bestValue?.let { "%.2f".format(it) } ?: "–",
@@ -333,14 +415,19 @@ private fun Statistics(state: ProgressUiState) {
 @Composable
 private fun StatRow(label: String, value: String) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
         )
     }
 }
