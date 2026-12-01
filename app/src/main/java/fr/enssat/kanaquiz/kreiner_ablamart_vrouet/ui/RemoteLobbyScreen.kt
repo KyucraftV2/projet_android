@@ -256,7 +256,8 @@ private fun RoomRow(name: String, enabled: Boolean, onJoin: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        // Un cran au-dessus de la carte qui la contient, sinon la ligne s'y fond en mode sombre.
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
