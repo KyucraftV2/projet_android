@@ -143,6 +143,7 @@ private fun PlayerHalf(
                 modifier = Modifier.weight(1f),
                 // Une moitié d'écran : le caractère plein format serait coupé.
                 characterSize = 72.sp,
+                framed = false,
             )
             AnswerButtons(
                 question = question,
