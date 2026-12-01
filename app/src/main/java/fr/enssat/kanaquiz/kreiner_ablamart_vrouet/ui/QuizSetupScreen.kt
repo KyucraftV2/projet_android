@@ -229,7 +229,7 @@ private fun speechDescription(status: SpeechStatus): String = when (status) {
 
 /** Un groupe de réglages : son titre en petites capitales, puis une carte. */
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -315,7 +315,7 @@ private fun CharacterSetTile(
  * la ligne : viser le petit bouton radio serait pénible.
  */
 @Composable
-private fun ChoiceRow(label: String, selected: Boolean, onSelect: () -> Unit) {
+internal fun ChoiceRow(label: String, selected: Boolean, onSelect: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

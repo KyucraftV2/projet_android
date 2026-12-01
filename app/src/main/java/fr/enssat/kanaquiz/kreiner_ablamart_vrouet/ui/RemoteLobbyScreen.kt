@@ -1,36 +1,41 @@
 package fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.data.model.gradeLabel
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.quiz.QuizQuestionType
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.remote.RemoteQuiz
@@ -79,24 +84,25 @@ fun RemoteLobbyScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             ConnectionStatus(state, onRefresh)
 
-            LobbySection("Votre pseudo") {
+            Section("Votre pseudo") {
                 OutlinedTextField(
                     value = state.pseudo,
                     onValueChange = onPseudoChange,
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Pseudo") },
                     singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
                     supportingText = {
                         Text("Un suffixe est ajouté pour distinguer deux joueurs du même nom.")
                     },
                 )
             }
 
-            LobbySection("Rejoindre une room") {
+            Section("Rejoindre une room") {
                 when {
                     state.rooms.isEmpty() -> Text(
                         text = if (state.isOnline) "Aucune room ouverte pour le moment." else "—",
@@ -116,7 +122,7 @@ fun RemoteLobbyScreen(
                 }
             }
 
-            LobbySection("Créer une room") {
+            Section("Créer une room") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = state.roomName,
@@ -124,11 +130,12 @@ fun RemoteLobbyScreen(
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Nom de la room") },
                         singleLine = true,
+                        shape = MaterialTheme.shapes.medium,
                     )
 
-                    Text("Questions", style = MaterialTheme.typography.titleSmall)
+                    Text("Questions", style = MaterialTheme.typography.labelLarge)
                     RemoteQuiz.questionTypes.forEach { type ->
-                        DirectionRow(
+                        ChoiceRow(
                             label = type.label,
                             selected = type == state.questionType,
                             onSelect = { onQuestionTypeSelected(type) },
@@ -136,13 +143,19 @@ fun RemoteLobbyScreen(
                     }
 
                     if (state.availableGrades.isNotEmpty()) {
-                        Text("Difficulté", style = MaterialTheme.typography.titleSmall)
+                        Text("Difficulté", style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             state.availableGrades.forEach { grade ->
                                 FilterChip(
                                     selected = grade == state.grade,
                                     onClick = { onGradeSelected(grade) },
                                     label = { Text("Grade $grade") },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor =
+                                            MaterialTheme.colorScheme.primaryContainer,
+                                        selectedLabelColor =
+                                            MaterialTheme.colorScheme.onPrimaryContainer,
+                                    ),
                                 )
                             }
                         }
@@ -158,9 +171,9 @@ fun RemoteLobbyScreen(
                     Button(
                         onClick = onCreate,
                         enabled = state.isOnline,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
                     ) {
-                        Text("Créer la room")
+                        Text("Créer la room", style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -176,12 +189,22 @@ fun RemoteLobbyScreen(
     }
 }
 
-/** L'état de la connexion : chargement en cours, ou erreur avec de quoi réessayer. */
+/**
+ * L'état de la connexion : une pastille (en cours, ou connecté), ou une carte
+ * d'erreur avec de quoi réessayer.
+ */
 @Composable
 private fun ConnectionStatus(state: RemoteLobbyUiState, onRetry: () -> Unit) {
     when {
-        state.isLoading -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        state.isLoading -> Column(
+            modifier = Modifier.padding(vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().height(6.dp),
+                strokeCap = StrokeCap.Round,
+                gapSize = 0.dp,
+            )
             Text(
                 text = "Connexion au serveur…",
                 style = MaterialTheme.typography.bodySmall,
@@ -189,12 +212,11 @@ private fun ConnectionStatus(state: RemoteLobbyUiState, onRetry: () -> Unit) {
             )
         }
 
-        state.errorMessage != null -> Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            ),
+        state.errorMessage != null -> Surface(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -204,18 +226,57 @@ private fun ConnectionStatus(state: RemoteLobbyUiState, onRetry: () -> Unit) {
                 TextButton(onClick = onRetry) { Text("Réessayer") }
             }
         }
+
+        else -> Surface(
+            modifier = Modifier.padding(vertical = 4.dp),
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.tertiary),
+                )
+                Text("Connecté au serveur", style = MaterialTheme.typography.labelMedium)
+            }
+        }
     }
 }
 
 /** Une room ouverte, avec son bouton pour la rejoindre. */
 @Composable
 private fun RoomRow(name: String, enabled: Boolean, onJoin: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // 部 : « salle ».
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "部",
+                    fontSize = 22.sp,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleMedium,
@@ -223,37 +284,6 @@ private fun RoomRow(name: String, enabled: Boolean, onJoin: () -> Unit) {
             )
             Button(onClick = onJoin, enabled = enabled) { Text("Rejoindre") }
         }
-    }
-}
-
-@Composable
-private fun DirectionRow(label: String, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
-@Composable
-private fun LobbySection(title: String, content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        content()
-        HorizontalDivider()
     }
 }
 
