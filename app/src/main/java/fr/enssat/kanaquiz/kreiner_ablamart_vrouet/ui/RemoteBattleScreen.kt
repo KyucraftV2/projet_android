@@ -1,32 +1,37 @@
 package fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -145,7 +150,11 @@ private fun BattleContent(
             },
             showProgress = role == BattleRole.HOST,
         ) {
-            if (role == BattleRole.CLIENT) Button(onClick = onReady) { Text("Je suis prêt") }
+            if (role == BattleRole.CLIENT) {
+                Button(onClick = onReady, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text("Je suis prêt", style = MaterialTheme.typography.titleMedium)
+                }
+            }
         }
 
         RemotePhase.READY -> MessagePanel(
@@ -158,7 +167,11 @@ private fun BattleContent(
             },
             showProgress = role == BattleRole.CLIENT,
         ) {
-            if (role == BattleRole.HOST) Button(onClick = onStart) { Text("Lancer la partie") }
+            if (role == BattleRole.HOST) {
+                Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text("Lancer la partie", style = MaterialTheme.typography.titleMedium)
+                }
+            }
         }
 
         RemotePhase.PLAYING -> PlayingPanel(
@@ -228,30 +241,66 @@ private fun PlayingPanel(
     }
 }
 
-/** « Vous 2 — 1 Marie », avec la position dans la partie. */
+/**
+ * « Vous 2 — 1 Marie », avec la position dans la partie : deux tuiles de score,
+ * indigo pour soi et vermillon pour l'adversaire (les teintes de la battle
+ * locale), et la position entre les deux.
+ */
 @Composable
 private fun ScoreHeader(myScore: Int, opponentScore: Int, opponent: String, position: String) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ScoreBlock(label = "Vous", score = myScore, horizontal = Alignment.Start)
-        Text(text = position, style = MaterialTheme.typography.titleMedium)
-        ScoreBlock(label = opponent, score = opponentScore, horizontal = Alignment.End)
+        ScoreBlock(
+            label = "Vous",
+            score = myScore,
+            container = MaterialTheme.colorScheme.primaryContainer,
+            content = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = position,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ScoreBlock(
+            label = opponent,
+            score = opponentScore,
+            container = MaterialTheme.colorScheme.secondaryContainer,
+            content = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
 @Composable
-private fun ScoreBlock(label: String, score: Int, horizontal: Alignment.Horizontal) {
-    Column(horizontalAlignment = horizontal) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-        Text(text = score.toString(), fontSize = 32.sp, fontWeight = FontWeight.Bold)
+private fun ScoreBlock(
+    label: String,
+    score: Int,
+    container: Color,
+    content: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        color = container,
+        contentColor = content,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(text = score.toString(), fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -264,20 +313,19 @@ private fun ScoreBlock(label: String, score: Int, horizontal: Alignment.Horizont
 @Composable
 private fun CorrectionBanner(correction: Correction) {
     val good = correction.isCorrect
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (good) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.errorContainer
-            },
-            contentColor = if (good) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onErrorContainer
-            },
-        ),
+        shape = MaterialTheme.shapes.medium,
+        color = if (good) {
+            MaterialTheme.colorScheme.tertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer
+        },
+        contentColor = if (good) {
+            MaterialTheme.colorScheme.onTertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        },
     ) {
         Text(
             text = if (good) {
@@ -291,7 +339,7 @@ private fun CorrectionBanner(correction: Correction) {
     }
 }
 
-/** L'énoncé : un kanji en grand, ou une signification. */
+/** L'énoncé : la consigne en pastille, puis un kanji en grand ou une signification sur une carte. */
 @Composable
 private fun QuestionBody(question: RemoteQuestion, modifier: Modifier = Modifier) {
     val isKanjiPrompt = question.kind == RemoteQuestionKind.KANJI
@@ -300,48 +348,95 @@ private fun QuestionBody(question: RemoteQuestion, modifier: Modifier = Modifier
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = if (isKanjiPrompt) "Que signifie ce kanji ?" else "Quel kanji a cette signification ?",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ) {
+            Text(
+                text = if (isKanjiPrompt) "Que signifie ce kanji ?" else "Quel kanji a cette signification ?",
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+        }
         Spacer(Modifier.height(16.dp))
-        Text(
-            text = question.enonce,
-            fontSize = if (isKanjiPrompt) 110.sp else 40.sp,
-            fontWeight = if (isKanjiPrompt) FontWeight.Normal else FontWeight.Medium,
-            textAlign = TextAlign.Center,
-            lineHeight = if (isKanjiPrompt) 120.sp else 48.sp,
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Text(
+                text = question.enonce,
+                fontSize = if (isKanjiPrompt) 110.sp else 40.sp,
+                fontWeight = if (isKanjiPrompt) FontWeight.Normal else FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                lineHeight = if (isKanjiPrompt) 120.sp else 48.sp,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
+            )
+        }
     }
 }
 
-/** Les réponses ; celle choisie reste marquée une fois la réponse donnée. */
+/**
+ * Les réponses, sur les mêmes cartes que le quiz solo ; celle choisie reste
+ * marquée (indigo) une fois la réponse donnée, les autres s'estompent.
+ */
 @Composable
 private fun AnswerList(question: RemoteQuestion, chosen: String?, onAnswer: (String) -> Unit) {
     val answered = chosen != null
     val answersAreKanji = question.kind == RemoteQuestionKind.WORD
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp, top = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        question.answers.forEach { answer ->
-            val label: @Composable () -> Unit = {
-                Text(
-                    text = answer,
-                    fontSize = if (answersAreKanji) 32.sp else 18.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 4.dp),
-                )
-            }
-            if (answer == chosen) {
-                FilledTonalButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { label() }
-            } else {
-                OutlinedButton(
-                    onClick = { onAnswer(answer) },
-                    enabled = !answered,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { label() }
+        question.answers.forEachIndexed { index, answer ->
+            val isChosen = answer == chosen
+            Surface(
+                onClick = { onAnswer(answer) },
+                enabled = !answered,
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                color = if (isChosen) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLowest
+                },
+                contentColor = if (isChosen) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                border = BorderStroke(
+                    width = if (isChosen) 2.dp else 1.dp,
+                    color = if (isChosen) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant
+                    },
+                ),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 60.dp)
+                        .padding(horizontal = 12.dp)
+                        .alpha(if (answered && !isChosen) 0.5f else 1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = ('A' + index).toString(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.align(Alignment.CenterStart),
+                    )
+                    Text(
+                        text = answer,
+                        fontSize = if (answersAreKanji) 32.sp else 18.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                    )
+                }
             }
         }
     }
@@ -361,38 +456,57 @@ private fun FinishedPanel(
         RemoteOutcome.DRAW -> "Égalité"
         null -> "Partie terminée"
     }
+    val tint = when (battle.outcome) {
+        RemoteOutcome.WIN -> MaterialTheme.colorScheme.tertiaryContainer
+        RemoteOutcome.LOSE -> MaterialTheme.colorScheme.secondaryContainer
+        else -> MaterialTheme.colorScheme.primaryContainer
+    }
+    val onTint = when (battle.outcome) {
+        RemoteOutcome.WIN -> MaterialTheme.colorScheme.onTertiaryContainer
+        RemoteOutcome.LOSE -> MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.onPrimaryContainer
+    }
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = title,
-            fontSize = 40.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (battle.outcome == RemoteOutcome.LOSE) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.primary
-            },
-        )
-        Text(
-            text = "${battle.myScore} – ${battle.opponentScore}",
-            fontSize = 56.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = "Vous contre $opponent, sur ${battle.amount} questions",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = tint,
+            contentColor = onTint,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 40.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "${battle.myScore} – ${battle.opponentScore}",
+                    fontSize = 56.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "Vous contre $opponent, sur ${battle.amount} questions",
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
         Text(
             text = "Cette battle n'est pas enregistrée.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
         )
-        Button(onClick = onLeave, modifier = Modifier.padding(top = 24.dp)) { Text("Terminer") }
+        Button(
+            onClick = onLeave,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) { Text("Terminer", style = MaterialTheme.typography.titleMedium) }
     }
 }
 
@@ -417,7 +531,7 @@ private fun MessagePanel(
         Text(
             text = text,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (isError) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         if (showProgress) CircularProgressIndicator()
