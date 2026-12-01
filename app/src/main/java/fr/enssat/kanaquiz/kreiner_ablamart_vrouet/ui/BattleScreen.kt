@@ -1,11 +1,13 @@
 package fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
@@ -20,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -116,7 +119,7 @@ private fun PlayerHalf(
     val question = session.current
 
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        ResultsStrip(session)
+        ResultsStrip(session, compact = true)
 
         if (question == null) {
             PlayerSummary(
@@ -221,13 +224,28 @@ private fun PlayerSummary(
     }
 }
 
-/** Le séparateur central, avec le bouton pour quitter la battle. */
+/**
+ * Le séparateur central, avec le bouton pour quitter la battle.
+ *
+ * Un `TextButton` réserverait 48 dp de haut : c'est sur cette bande qu'on gagne
+ * de la place pour les deux moitiés, d'où un simple texte cliquable.
+ */
 @Composable
 private fun Divider(onBack: () -> Unit) {
     Column {
         HorizontalDivider()
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            TextButton(onClick = onBack) { Text("Quitter la battle") }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(32.dp)
+                .clickable(role = Role.Button, onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "Quitter la battle",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
         HorizontalDivider()
     }

@@ -2,8 +2,10 @@ package fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -149,9 +151,11 @@ fun QuizScreen(
  *
  * La couleur seule ne suffit pas pour qui ne la distingue pas, la bande porte
  * donc un résumé lisible par les lecteurs d'écran.
+ *
+ * @param compact moins de marge verticale, pour la moitié d'écran de la battle.
  */
 @Composable
-internal fun ResultsStrip(session: QuizSession) {
+internal fun ResultsStrip(session: QuizSession, compact: Boolean = false) {
     val results = session.results
     val description = "${results.count { it == AnswerState.CORRECT }} correctes, " +
         "${results.count { it == AnswerState.INCORRECT }} incorrectes, " +
@@ -160,7 +164,7 @@ internal fun ResultsStrip(session: QuizSession) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp)
+            .padding(vertical = if (compact) 6.dp else 12.dp)
             .clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -239,8 +243,9 @@ internal fun QuestionCard(
 /**
  * Les quatre réponses proposées.
  *
- * @param compact des boutons plus bas et plus serrés, pour la battle où chaque
- *   joueur dispose de la moitié de l'écran.
+ * @param compact les réponses sur deux colonnes au lieu d'une pile, pour la
+ *   battle où chaque joueur dispose de la moitié de l'écran : sur un petit
+ *   téléphone, quatre boutons empilés ne laissaient plus de place à la question.
  */
 @Composable
 internal fun AnswerButtons(
@@ -248,24 +253,37 @@ internal fun AnswerButtons(
     onAnswer: (Int) -> Unit,
     compact: Boolean = false,
 ) {
+    val spacing = if (compact) 4.dp else 8.dp
     Column(
         modifier = Modifier.fillMaxWidth().padding(
             bottom = if (compact) 8.dp else 24.dp,
             top = if (compact) 4.dp else 8.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing),
     ) {
-        question.choices.forEachIndexed { index, choice ->
-            OutlinedButton(
-                onClick = { onAnswer(index) },
-                modifier = Modifier.fillMaxWidth(),
+        // Une rangée par ligne de la grille : une seule colonne en quiz solo,
+        // deux boutons côte à côte en battle.
+        val perRow = if (compact) 2 else 1
+        question.choices.withIndex().chunked(perRow).forEach { row ->
+            Row(
+                // Les boutons d'une rangée gardent la même hauteur même si l'un
+                // d'eux passe sur deux lignes (une signification un peu longue).
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
             ) {
-                Text(
-                    text = choice,
-                    fontSize = if (question.answerIsCharacter) 32.sp else 18.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = if (compact) 0.dp else 4.dp),
-                )
+                row.forEach { (index, choice) ->
+                    OutlinedButton(
+                        onClick = { onAnswer(index) },
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    ) {
+                        Text(
+                            text = choice,
+                            fontSize = if (question.answerIsCharacter) 32.sp else 18.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(vertical = if (compact) 0.dp else 4.dp),
+                        )
+                    }
+                }
             }
         }
     }
