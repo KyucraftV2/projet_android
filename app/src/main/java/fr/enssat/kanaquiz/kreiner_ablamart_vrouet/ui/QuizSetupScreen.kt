@@ -1,12 +1,16 @@
 package fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -15,13 +19,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -29,10 +30,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.data.model.CharacterSet
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.data.model.gradeLabel
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.quiz.Quiz
@@ -81,17 +85,20 @@ fun QuizSetupScreen(
             )
         },
         bottomBar = {
-            Surface(tonalElevation = 3.dp) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shadowElevation = 8.dp,
+            ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Button(
                         onClick = onStart,
                         enabled = state.canStart,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
                     ) {
-                        Text(startLabel)
+                        Text(startLabel, style = MaterialTheme.typography.titleMedium)
                     }
                     Text(
                         text = quizSummary(state),
@@ -121,19 +128,16 @@ fun QuizSetupScreen(
                     .padding(innerPadding)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Section("Caractères") {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        CharacterSet.entries.forEachIndexed { index, set ->
-                            SegmentedButton(
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CharacterSet.entries.forEach { set ->
+                            CharacterSetTile(
+                                set = set,
                                 selected = set == state.settings.characterSet,
-                                onClick = { onCharacterSetSelected(set) },
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = CharacterSet.entries.size,
-                                ),
-                                label = { Text(set.label) },
+                                onSelect = { onCharacterSetSelected(set) },
+                                modifier = Modifier.weight(1f),
                             )
                         }
                     }
@@ -160,6 +164,12 @@ fun QuizSetupScreen(
                                         selected = grade == state.settings.grade,
                                         onClick = { onGradeSelected(grade) },
                                         label = { Text("Grade $grade") },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor =
+                                                MaterialTheme.colorScheme.primaryContainer,
+                                            selectedLabelColor =
+                                                MaterialTheme.colorScheme.onPrimaryContainer,
+                                        ),
                                     )
                                 }
                             }
@@ -217,20 +227,84 @@ private fun speechDescription(status: SpeechStatus): String = when (status) {
         "L'énoncé est prononcé, sauf quand l'entendre donnerait la réponse."
 }
 
-/** Un groupe de réglages, avec son titre. */
+/** Un groupe de réglages : son titre en petites capitales, puis une carte. */
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            letterSpacing = 1.5.sp,
             color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 4.dp),
         )
-        content()
-        HorizontalDivider()
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Box(modifier = Modifier.padding(14.dp)) { content() }
+        }
+    }
+}
+
+/**
+ * Une des trois tuiles de choix du jeu de caractères : un exemple du jeu en
+ * grand, puis son nom. Choix exclusif, donc rôle « bouton radio ».
+ */
+@Composable
+private fun CharacterSetTile(
+    set: CharacterSet,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val glyph = when (set) {
+        CharacterSet.HIRAGANA -> "あ"
+        CharacterSet.KATAKANA -> "ア"
+        CharacterSet.KANJI -> "字"
+    }
+    Surface(
+        modifier = modifier.selectable(
+            selected = selected,
+            role = Role.RadioButton,
+            onClick = onSelect,
+        ),
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        contentColor = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(text = glyph, fontSize = 36.sp)
+            Text(
+                text = set.label,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 
@@ -245,13 +319,18 @@ private fun ChoiceRow(label: String, selected: Boolean, onSelect: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         RadioButton(selected = selected, onClick = null)
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
     }
 }
 
