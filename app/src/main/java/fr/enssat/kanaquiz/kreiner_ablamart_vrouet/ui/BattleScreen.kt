@@ -1,5 +1,6 @@
 package fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +64,13 @@ fun BattleScreen(
     val battle = state.battle
 
     Surface(modifier = modifier.fillMaxSize()) {
+        // Chaque joueur a sa teinte : vermillon en haut, indigo en bas. Elle
+        // couvre aussi les barres système, d'où une couche de fond séparée du
+        // contenu, lui-même contenu dans la zone sûre.
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth().background(playerTint(BattlePlayer.TOP)))
+            Box(Modifier.weight(1f).fillMaxWidth().background(playerTint(BattlePlayer.BOTTOM)))
+        }
         when {
             state.isLoading -> CenteredMessage(onBack) { CircularProgressIndicator() }
 
@@ -118,6 +126,7 @@ private fun PlayerHalf(
     val session = battle.sessionOf(player)
     val question = session.current
 
+    // Pas de fond ici : la teinte vient de la couche placée derrière tout l'écran.
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         ResultsStrip(session, compact = true)
 
@@ -187,8 +196,9 @@ private fun PlayerSummary(
             fontSize = 40.sp,
             fontWeight = FontWeight.Bold,
             color = when {
-                outcome is BattleOutcome.Win && outcome.player != player ->
-                    MaterialTheme.colorScheme.error
+                outcome is BattleOutcome.Win && outcome.player == player ->
+                    MaterialTheme.colorScheme.tertiary
+                outcome is BattleOutcome.Win -> MaterialTheme.colorScheme.secondary
                 else -> MaterialTheme.colorScheme.primary
             },
         )
@@ -229,27 +239,32 @@ private fun PlayerSummary(
  * Le séparateur central, avec le bouton pour quitter la battle.
  *
  * Un `TextButton` réserverait 48 dp de haut : c'est sur cette bande qu'on gagne
- * de la place pour les deux moitiés, d'où un simple texte cliquable.
+ * de la place pour les deux moitiés, d'où un simple texte cliquable. La bande
+ * est pleine (indigo) : elle masque la jonction des deux teintes.
  */
 @Composable
 private fun Divider(onBack: () -> Unit) {
-    Column {
-        HorizontalDivider()
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(32.dp)
-                .clickable(role = Role.Button, onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "Quitter la battle",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        HorizontalDivider()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(role = Role.Button, onClick = onBack),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "Quitter la battle",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onPrimary,
+        )
     }
+}
+
+/** La teinte de fond d'un joueur : de quoi savoir de quel côté on joue d'un coup d'œil. */
+@Composable
+private fun playerTint(player: BattlePlayer): Color = when (player) {
+    BattlePlayer.TOP -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+    BattlePlayer.BOTTOM -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
 }
 
 /** Un message au centre, avec de quoi quitter : utilisé avant que la battle existe. */
