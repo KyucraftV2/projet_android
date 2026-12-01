@@ -246,6 +246,12 @@ L'interface est entièrement en Material 3 / Compose, avec un thème propre
 - **Le fond de la fenêtre est défini en XML dans les deux modes**
   (`values/` et `values-night/`) : sans cela, Android affichait un fond clair
   avant le premier dessin de Compose, d'où un flash au démarrage en mode sombre.
+- **L'icône** est un torii vermillon devant un soleil pâle, sur le dégradé indigo
+  de l'en-tête de l'accueil. C'est une icône adaptative (Android 8+) avec une
+  couche monochrome pour les icônes thématiques d'Android 13 ; comme `minSdk` est
+  24, les images raster `mipmap-*` de repli sont générées depuis la même
+  géométrie. Elle est dessinée à la main (rectangles et deux courbes) : aucun
+  contour de police n'est embarqué.
 - **Les formes** sont plus arrondies que celles de Material par défaut (de 8 à
   32 dp) et **la typographie** n'est que le style Material resserré (titres plus
   gras) : aucune police n'est embarquée, les caractères japonais restent ceux du
