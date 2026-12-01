@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Le fond sombre du thème Compose (NightInk) : pas de flash clair au démarrage. -->
+    <color name="window_background">#FF14161C</color>
+</resources>
