@@ -1,5 +1,6 @@
 package fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,13 +8,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -25,6 +26,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -77,9 +80,16 @@ fun CharacterScreen(
             )
         },
     ) { innerPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        // Seul le haut est réservé : la barre du bas gère elle-même la barre de
+        // navigation du téléphone, pour que son ombre n'en déborde pas.
+        Column(
+            modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
+        ) {
 
-            PrimaryTabRow(selectedTabIndex = state.mode.ordinal) {
+            PrimaryTabRow(
+                selectedTabIndex = state.mode.ordinal,
+                containerColor = Color.Transparent,
+            ) {
                 CharacterSet.entries.forEach { mode ->
                     Tab(
                         selected = mode == state.mode,
@@ -150,30 +160,52 @@ private fun CharacterDetails(
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         // Centré quand la fiche est courte (un kana), défilant quand elle est
         // longue (un kanji à nombreuses lectures).
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = character.character,
-            // Taille fixe plutôt qu'un style du thème : le sujet demande le
-            // caractère « en gros », et displayLarge plafonne à 57.sp.
-            fontSize = 120.sp,
-            lineHeight = 136.sp,
-            textAlign = TextAlign.Center,
-        )
+        // Le caractère sur une « feuille » : c'est lui qu'on vient regarder.
+        PaperCard {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = character.character,
+                    // Taille fixe plutôt qu'un style du thème : le sujet demande le
+                    // caractère « en gros », et displayLarge plafonne à 57.sp.
+                    fontSize = 120.sp,
+                    lineHeight = 136.sp,
+                    textAlign = TextAlign.Center,
+                )
 
-        Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp))
 
-        // Le `when` est exhaustif sans `else` grâce à la sealed interface :
-        // ajouter un type de caractère ferait échouer la compilation ici.
-        when (character) {
-            is Kana -> KanaInformation(character)
-            is Kanji -> KanjiInformation(character, toRomaji)
+                // Le `when` est exhaustif sans `else` grâce à la sealed interface :
+                // ajouter un type de caractère ferait échouer la compilation ici.
+                when (character) {
+                    is Kana -> KanaInformation(character)
+                    is Kanji -> KanjiMeaning(character)
+                }
+            }
         }
+
+        if (character is Kanji) KanjiDetails(character, toRomaji)
     }
+}
+
+/** Une carte blanche à fin liseré : le contenant commun des blocs de la fiche. */
+@Composable
+private fun PaperCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        content = content,
+    )
 }
 
 /** Pour un kana : le romaji suffit, sa prononciation est invariable. */
@@ -195,9 +227,9 @@ private fun KanaInformation(kana: Kana) {
     )
 }
 
-/** Pour un kanji : traduction, lectures, et niveau d'apprentissage. */
+/** Pour un kanji, dans la carte du caractère : sa traduction. */
 @Composable
-private fun KanjiInformation(kanji: Kanji, toRomaji: (String) -> String) {
+private fun KanjiMeaning(kanji: Kanji) {
     kanji.primaryMeaning?.let { meaning ->
         Text(
             text = meaning,
@@ -217,22 +249,28 @@ private fun KanjiInformation(kanji: Kanji, toRomaji: (String) -> String) {
             textAlign = TextAlign.Center,
         )
     }
+}
 
-    Spacer(Modifier.height(20.dp))
-    HorizontalDivider()
-    Spacer(Modifier.height(12.dp))
+/** Pour un kanji, sous le caractère : ses lectures, puis son niveau d'apprentissage. */
+@Composable
+private fun KanjiDetails(kanji: Kanji, toRomaji: (String) -> String) {
+    if (kanji.readingsOn.isNotEmpty() || kanji.readingsKun.isNotEmpty()) {
+        PaperCard {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                ReadingBlock("Lecture ON (origine chinoise)", kanji.readingsOn, toRomaji)
+                ReadingBlock("Lecture KUN (origine japonaise)", kanji.readingsKun, toRomaji)
+            }
+        }
+    }
 
-    ReadingBlock("Lecture ON (origine chinoise)", kanji.readingsOn, toRomaji)
-    ReadingBlock("Lecture KUN (origine japonaise)", kanji.readingsKun, toRomaji)
-
-    Spacer(Modifier.height(12.dp))
-    HorizontalDivider()
-    Spacer(Modifier.height(12.dp))
-
-    InfoRow("Grade", kanji.gradeLabel)
-    InfoRow("Traits", kanji.strokes.toString())
-    kanji.jlptLevel?.let { InfoRow("JLPT", "N$it") }
-    kanji.frequency?.let { InfoRow("Fréquence", "n°$it des kanji les plus courants") }
+    PaperCard {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            InfoRow("Grade", kanji.gradeLabel)
+            InfoRow("Traits", kanji.strokes.toString())
+            kanji.jlptLevel?.let { InfoRow("JLPT", "N$it") }
+            kanji.frequency?.let { InfoRow("Fréquence", "n°$it des kanji les plus courants") }
+        }
+    }
 }
 
 /**
@@ -269,7 +307,7 @@ private fun ReadingBlock(
 /** Une ligne « libellé / valeur » du tableau d'informations. */
 @Composable
 private fun InfoRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
@@ -279,6 +317,7 @@ private fun InfoRow(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(0.6f),
         )
     }
@@ -299,15 +338,21 @@ private fun BottomControls(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
 ) {
-    Surface(tonalElevation = 3.dp) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 8.dp,
+    ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Button(
                 onClick = onSpeak,
                 enabled = speechStatus is SpeechStatus.Ready,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
             ) {
                 Text("Écouter la prononciation")
             }
