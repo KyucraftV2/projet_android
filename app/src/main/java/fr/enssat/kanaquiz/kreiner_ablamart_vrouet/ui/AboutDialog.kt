@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui.theme.KanaQuizTheme
 
@@ -30,7 +31,18 @@ import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui.theme.KanaQuizTheme
 fun AboutDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("À propos de KanaQuiz") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        title = {
+            Column {
+                Text(
+                    text = "かなクイズ",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+                Text("À propos de KanaQuiz")
+            }
+        },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text("Fermer") }
         },
@@ -89,9 +101,10 @@ fun AboutDialog(onDismiss: () -> Unit) {
 private fun SectionTitle(title: String) {
     Spacer(Modifier.height(14.dp))
     Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
+        text = title.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Bold,
+        letterSpacing = 1.5.sp,
         color = MaterialTheme.colorScheme.primary,
     )
     Spacer(Modifier.height(2.dp))
