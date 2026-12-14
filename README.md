@@ -76,13 +76,10 @@ Le détail de chaque mode (apprentissage, quiz, battle) est dans
 
 ## Utilisation de l'IA
 
-> [!IMPORTANT]
-> **Les tests unitaires ont été réalisés par l'IA.** Le détail de l'usage de
-> l'IA dans le projet est dans [docs/utilisation-ia.md](docs/utilisation-ia.md).
-
 Nous avons utilisé **Claude Code** pour accélérer l'écriture des parties
-redondantes du code. La structure globale de l'application reste une décision
-humaine.
+redondantes du code et pour la refonte graphique, réalisée à partir d'une
+direction artistique que nous avons donnée. La structure globale de
+l'application reste une décision humaine. Le détail est dans [docs/utilisation-ia.md](docs/utilisation-ia.md).
 
 ## Crédits
 

@@ -19,6 +19,12 @@ Claude Code a servi à **accélérer l'écriture des parties redondantes** du
 développement : le code répétitif, qui suit un modèle déjà posé ailleurs
 dans le projet.
 
+## Refonte graphique
+
+**La refonte graphique de l'application a été réalisée par l'IA**, à partir
+d'une direction artistique et de directions que nous lui avons données (voir
+[Apparence](apparence.md)).
+
 ## Ce qui reste une décision humaine
 
 **La structure globale de l'application est une décision humaine** :
