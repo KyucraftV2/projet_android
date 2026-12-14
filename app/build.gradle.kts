@@ -47,10 +47,28 @@ android {
         )
     }
 
+    // Signature de l'APK release, fournie par la CI (voir docs/release.md) via
+    // des variables d'environnement. Sans elles, le build release reste non
+    // signe, comme avant : rien ne change pour un build local.
+    val releaseKeystore = System.getenv("KANAQUIZ_KEYSTORE_FILE")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("KANAQUIZ_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KANAQUIZ_KEY_ALIAS")
+                keyPassword = System.getenv("KANAQUIZ_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             optimization {
                 enable = false
+            }
+            if (releaseKeystore != null) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }

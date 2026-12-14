@@ -72,6 +72,7 @@ Le détail de chaque mode (apprentissage, quiz, battle) est dans
 | [Architecture](docs/architecture.md) | organisation du code et partis pris techniques |
 | [Tests](docs/tests.md) | tests unitaires et instrumentés, test sur le vrai serveur |
 | [Choix de conception](docs/choix-de-conception.md) | décisions de comportement et corrections des jeux de données |
+| [Publier une release](docs/release.md) | workflow GitHub Actions qui compile l'APK et le publie dans les releases |
 | [Utilisation de l'IA](docs/utilisation-ia.md) | ce qui a été produit avec une IA, et ce qui a été fait par nous |
 
 ## Utilisation de l'IA
