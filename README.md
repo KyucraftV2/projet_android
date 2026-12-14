@@ -20,6 +20,10 @@ Pour l'installer sur un smartphone standard, télécharger l'APK depuis les
 l'ouvrir sur le téléphone (autoriser l'installation d'applications inconnues
 si Android le demande).
 
+Ces APK sont produits automatiquement : à chaque push sur la branche
+`release`, un workflow GitHub Actions lance les tests, compile l'APK et le
+publie dans une nouvelle release (voir [Publier une release](docs/release.md)).
+
 ### Build du projet
 
 ```bash
