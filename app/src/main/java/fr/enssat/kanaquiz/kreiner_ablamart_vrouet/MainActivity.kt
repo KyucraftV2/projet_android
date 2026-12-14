@@ -16,7 +16,7 @@ import fr.enssat.kanaquiz.kreiner_ablamart_vrouet.ui.theme.KanaQuizTheme
  */
 class MainActivity : ComponentActivity() {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle  ?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
